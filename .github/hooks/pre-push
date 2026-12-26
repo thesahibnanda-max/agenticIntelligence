@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+root="$(git rev-parse --show-toplevel)" || exit 1
+for variable in $(git rev-parse --local-env-vars); do
+  unset "$variable"
+done
+exec < /dev/null
+logs="$(mktemp -d)" || exit 1
+trap 'rm -rf "$logs"' EXIT
+trap 'exit 130' INT TERM
+names=()
+processes=()
+
+start() {
+  local name="$1"
+  shift
+  (set -e; "$@") > "$logs/$name" 2>&1 &
+  names+=("$name")
+  processes+=("$!")
+}
+
+test_go() {
+  cd "$root/$1"
+  test -z "$(gofmt -l main.go package | tee /dev/stderr)"
+  go vet ./...
+  go test ./...
+}
+
+test_launcher() {
+  cd "$root"
+  test -z "$(gofmt -l ./*.go | tee /dev/stderr)"
+  go vet .
+  go test .
+}
+
+test_page() {
+  cd "$root/uiLayer/page"
+  if [ ! -f node_modules/.package-lock.json ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
+    npm ci --no-fund --no-audit
+  fi
+  npm run check
+  npm test
+}
+
+test_intelligence() {
+  cd "$root/intelligenceWing"
+  local hide_paths="\"-ffile-prefix-map=$root=.\""
+  set -- -S . -B build -DCMAKE_BUILD_TYPE=Release -DINTELLIGENCE_TESTS=ON "-DCMAKE_C_FLAGS=$hide_paths" "-DCMAKE_CXX_FLAGS=$hide_paths"
+  if [ ! -f build/CMakeCache.txt ] && command -v ninja > /dev/null 2>&1; then
+    set -- "$@" -G Ninja
+  fi
+  cmake "$@"
+  cmake --build build --config Release --parallel "$(getconf _NPROCESSORS_ONLN)" --target intelligenceTests
+  ctest --test-dir build --build-config Release --output-on-failure
+}
+
+echo "Running all tests before the push. The first time takes several minutes."
+for service in preRequisites hookRegistration externalFacingServer analysisWing uiLayer; do
+  start "$service" test_go "$service"
+done
+start launcher test_launcher
+start page test_page
+start intelligenceWing test_intelligence
+
+failed=0
+for position in "${!names[@]}"; do
+  if wait "${processes[$position]}"; then
+    echo "  passed: ${names[$position]}"
+  else
+    failed=1
+    echo "  FAILED: ${names[$position]}"
+    tail -n 60 "$logs/${names[$position]}" | sed 's/^/    /'
+  fi
+done
+if [ "$failed" = 1 ]; then
+  echo "Nothing was pushed, because tests failed." >&2
+  exit 1
+fi
+echo "All tests passed."

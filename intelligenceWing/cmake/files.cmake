@@ -1,0 +1,66 @@
+if(WIN32)
+  set(HONKER_FILE ${CMAKE_CURRENT_SOURCE_DIR}/files/honker/windows_amd64/honker_ext.dll)
+elseif(APPLE)
+  if(CMAKE_OSX_ARCHITECTURES)
+    set(PROCESSOR ${CMAKE_OSX_ARCHITECTURES})
+  else()
+    set(PROCESSOR ${CMAKE_SYSTEM_PROCESSOR})
+  endif()
+  if(PROCESSOR STREQUAL "arm64")
+    set(HONKER_FILE ${CMAKE_CURRENT_SOURCE_DIR}/files/honker/darwin_arm64/libhonker_ext.dylib)
+  else()
+    set(HONKER_FILE ${CMAKE_CURRENT_SOURCE_DIR}/files/honker/darwin_amd64/libhonker_ext.dylib)
+  endif()
+elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
+  set(HONKER_FILE ${CMAKE_CURRENT_SOURCE_DIR}/files/honker/linux_arm64/libhonker_ext.so)
+else()
+  set(HONKER_FILE ${CMAKE_CURRENT_SOURCE_DIR}/files/honker/linux_amd64/libhonker_ext.so)
+endif()
+
+set(LICENCES_FILE ${CMAKE_BINARY_DIR}/files/licences.txt)
+set(LICENCES "")
+foreach(library
+    "Honker|${CMAKE_CURRENT_SOURCE_DIR}/files/honker/LICENSE-MIT"
+    "nlohmann json|${json_SOURCE_DIR}/LICENSE.MIT"
+    "cpp-httplib|${httplib_SOURCE_DIR}/LICENSE"
+    "LightGBM|${lightgbm_SOURCE_DIR}/LICENSE"
+    "llama.cpp|${llama_SOURCE_DIR}/LICENSE"
+    "fmt|${lightgbm_SOURCE_DIR}/external_libs/fmt/LICENSE"
+    "fast_double_parser|${lightgbm_SOURCE_DIR}/external_libs/fast_double_parser/LICENSE"
+    "nanoarrow|${lightgbm_SOURCE_DIR}/external_libs/nanoarrow/LICENSE.txt"
+    "bge-small-en-v1.5|${CMAKE_CURRENT_SOURCE_DIR}/files/licence_bge.txt"
+    "SQLite and Eigen|${CMAKE_CURRENT_SOURCE_DIR}/files/licence_notes.txt")
+  string(REPLACE "|" ";" parts "${library}")
+  list(GET parts 0 name)
+  list(GET parts 1 path)
+  file(READ ${path} content)
+  string(APPEND LICENCES "==== ${name} ====\n\n${content}\n\n")
+endforeach()
+file(WRITE ${LICENCES_FILE} "${LICENCES}")
+
+if(WIN32)
+  enable_language(RC)
+  set(EMBEDDED_FILES ${CMAKE_BINARY_DIR}/files/embedded.rc)
+  file(WRITE ${EMBEDDED_FILES} "101 RCDATA \"${HONKER_FILE}\"\n102 RCDATA \"${BGE_FILE}\"\n103 RCDATA \"${LICENCES_FILE}\"\n")
+else()
+  enable_language(ASM)
+  if(APPLE)
+    set(prefix "_")
+    set(section ".const_data")
+    set(ending "")
+  else()
+    set(prefix "")
+    set(section ".section .rodata")
+    set(ending ".section .note.GNU-stack,\"\",%progbits\n")
+  endif()
+  set(assembly "${section}\n")
+  foreach(file "honker|${HONKER_FILE}" "language_model|${BGE_FILE}" "licences|${LICENCES_FILE}")
+    string(REPLACE "|" ";" parts "${file}")
+    list(GET parts 0 name)
+    list(GET parts 1 path)
+    string(APPEND assembly ".globl ${prefix}intelligence_${name}_start\n.globl ${prefix}intelligence_${name}_end\n.balign 16\n${prefix}intelligence_${name}_start:\n.incbin \"${path}\"\n${prefix}intelligence_${name}_end:\n.byte 0\n")
+  endforeach()
+  set(EMBEDDED_FILES ${CMAKE_BINARY_DIR}/files/embedded.S)
+  file(WRITE ${EMBEDDED_FILES} "${assembly}${ending}")
+  set_source_files_properties(${EMBEDDED_FILES} PROPERTIES OBJECT_DEPENDS "${HONKER_FILE};${BGE_FILE};${LICENCES_FILE}")
+endif()

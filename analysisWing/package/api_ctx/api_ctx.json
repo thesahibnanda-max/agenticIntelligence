@@ -1,0 +1,847 @@
+{
+    "port": 12835,
+    "allowed_origin": "http://127.0.0.1:12834",
+    "get_sessions_curl": {
+        "endpoint": "/sessions/get-all",
+        "sample_curl": "curl -sS -X POST 'http://127.0.0.1:{{port}}{{endpoint}}' -H 'Origin: {{allowed_origin}}' -H 'Content-Type: application/json' -d '{\"project_id\": \"01MAPFQKTR2VSHNSJ399A50ZJ8\", \"model\": \"claude-haiku-5-5\", \"offset\": 0, \"limit\": 20}'",
+        "sample_responses": {
+            "200": {
+                "sessions": [
+                    {
+                        "session_id": "5b0c6a52-7f0e-4c1d-9a55-2f4f0f6f1c11",
+                        "project_ids": [
+                            "01MAPFQKTR2VSHNSJ399A50ZJ8"
+                        ],
+                        "started_at": "2026-12-24T14:50:00Z",
+                        "ended_at": "2026-12-24T15:12:30Z",
+                        "calls": 42,
+                        "failed_calls": 3,
+                        "scored_calls": 40,
+                        "average_usefulness": 71.5,
+                        "active_ms": 184000,
+                        "wasted_ms": 21000,
+                        "subagents": 1,
+                        "tools": [
+                            {
+                                "tool": "Bash",
+                                "calls": 18,
+                                "failed_calls": 3,
+                                "total_ms": 150000,
+                                "average_ms": 8333,
+                                "median_ms": 2100,
+                                "p95_ms": null,
+                                "slowest_ms": 61000
+                            }
+                        ],
+                        "models": [
+                            {
+                                "model": "claude-opus-5-6",
+                                "calls": 38,
+                                "failed_calls": 2,
+                                "scored_calls": 36,
+                                "average_usefulness": 73.0,
+                                "active_ms": 170000,
+                                "wasted_ms": 19000,
+                                "answers": 41,
+                                "input_tokens": 310,
+                                "output_tokens": 48200,
+                                "cache_read_tokens": 2100000,
+                                "cache_write_tokens": 96000
+                            },
+                            {
+                                "model": "claude-haiku-5-5",
+                                "calls": 4,
+                                "failed_calls": 1,
+                                "scored_calls": 4,
+                                "average_usefulness": 58.0,
+                                "active_ms": 14000,
+                                "wasted_ms": 2000,
+                                "answers": 5,
+                                "input_tokens": 40,
+                                "output_tokens": 2100,
+                                "cache_read_tokens": 61000,
+                                "cache_write_tokens": 9000
+                            }
+                        ]
+                    }
+                ]
+            },
+            "400": {
+                "error": "limit must be at most 100, got 500"
+            },
+            "403": {
+                "error": "only externalFacingServer can call this API"
+            },
+            "500": {
+                "error": "get sessions: database is locked"
+            }
+        },
+        "description": "Returns the analysed sessions with their numbers, newest first. Leave out `project_id` to get every project, and `model` to get every AI model. `models` shows what each model did. Times ending in `_ms` are milliseconds, and `null` means unknown. `limit` is 20 by default and at most 100. Raise `offset` by `limit` to get the next ones."
+    },
+    "get_session_by_id_curl": {
+        "endpoint": "/sessions/get-by-id",
+        "sample_curl": "curl -sS -X POST 'http://127.0.0.1:{{port}}{{endpoint}}' -H 'Origin: {{allowed_origin}}' -H 'Content-Type: application/json' -d '{\"session_id\": \"5b0c6a52-7f0e-4c1d-9a55-2f4f0f6f1c11\"}'",
+        "sample_responses": {
+            "200": {
+                "session": {
+                    "session_id": "5b0c6a52-7f0e-4c1d-9a55-2f4f0f6f1c11",
+                    "project_ids": [
+                        "01MAPFQKTR2VSHNSJ399A50ZJ8"
+                    ],
+                    "started_at": "2026-12-24T14:50:00Z",
+                    "ended_at": "2026-12-24T15:12:30Z",
+                    "calls": 42,
+                    "failed_calls": 3,
+                    "scored_calls": 40,
+                    "average_usefulness": 71.5,
+                    "active_ms": 184000,
+                    "wasted_ms": 21000,
+                    "subagents": 1,
+                    "tools": [
+                        {
+                            "tool": "Bash",
+                            "calls": 18,
+                            "failed_calls": 3,
+                            "total_ms": 150000,
+                            "average_ms": 8333,
+                            "median_ms": 2100,
+                            "p95_ms": null,
+                            "slowest_ms": 61000
+                        }
+                    ],
+                    "models": [
+                        {
+                            "model": "claude-opus-5-6",
+                            "calls": 38,
+                            "failed_calls": 2,
+                            "scored_calls": 36,
+                            "average_usefulness": 73.0,
+                            "active_ms": 170000,
+                            "wasted_ms": 19000,
+                            "answers": 41,
+                            "input_tokens": 310,
+                            "output_tokens": 48200,
+                            "cache_read_tokens": 2100000,
+                            "cache_write_tokens": 96000
+                        },
+                        {
+                            "model": "claude-haiku-5-5",
+                            "calls": 4,
+                            "failed_calls": 1,
+                            "scored_calls": 4,
+                            "average_usefulness": 58.0,
+                            "active_ms": 14000,
+                            "wasted_ms": 2000,
+                            "answers": 5,
+                            "input_tokens": 40,
+                            "output_tokens": 2100,
+                            "cache_read_tokens": 61000,
+                            "cache_write_tokens": 9000
+                        }
+                    ]
+                },
+                "findings": [
+                    {
+                        "finding_id": "9f2c4a7be1d05c3386a1f0d27c5be94418d3a6720c9e5fb1a47d0386e2b91c5f",
+                        "rule": "repeated_reads",
+                        "session_id": "5b0c6a52-7f0e-4c1d-9a55-2f4f0f6f1c11",
+                        "project_id": "01MAPFQKTR2VSHNSJ399A50ZJ8",
+                        "subject": "Read /Users/me/work/billing/main.go",
+                        "message": "2 reads returned exactly what the agent had already read. Done by claude-haiku-5-5.",
+                        "suggestion": "Read it once and work from that, unless something has changed the file.",
+                        "wasted_ms": 900,
+                        "event_ids": [
+                            "01MAPKKGXNW51F1GSS08D6FD9X",
+                            "01MAPKM3T4Q8RZ0V6C2YB7HN5J",
+                            "01MAPKMV9D1WX5E3F8KA4PG6SR"
+                        ],
+                        "models": [
+                            "claude-haiku-5-5"
+                        ],
+                        "is_dismissed": false
+                    }
+                ]
+            },
+            "400": {
+                "error": "session_id cannot be empty"
+            },
+            "403": {
+                "error": "only externalFacingServer can call this API"
+            },
+            "500": {
+                "error": "get sessions: database is locked"
+            }
+        },
+        "description": "Returns the full analysis of one session: its numbers and up to 100 findings, the most wasted time first. `session` is `null` when the session is unknown or not analysed yet."
+    },
+    "get_session_facts_curl": {
+        "endpoint": "/sessions/get-facts",
+        "sample_curl": "curl -sS -X POST 'http://127.0.0.1:{{port}}{{endpoint}}' -H 'Origin: {{allowed_origin}}' -H 'Content-Type: application/json' -d '{\"session_id\": \"5b0c6a52-7f0e-4c1d-9a55-2f4f0f6f1c11\", \"model\": \"claude-haiku-5-5\", \"offset\": 0, \"limit\": 20}'",
+        "sample_responses": {
+            "200": {
+                "facts": [
+                    {
+                        "event_id": "01MAPKKGXNW51F1GSS08D6FD9X",
+                        "session_id": "5b0c6a52-7f0e-4c1d-9a55-2f4f0f6f1c11",
+                        "agent": "CLAUDE_CODE",
+                        "project_id": "01MAPFQKTR2VSHNSJ399A50ZJ8",
+                        "tool": "Bash",
+                        "type": "CLI_CALL",
+                        "target": "npm test",
+                        "input_hash": "3a7bd3e2360a3d29eea436fcfb7e44c735d117c42d1c1835420b6b9942dd4f1b",
+                        "output_hash": "b5bb9d8014a0f9b1d61e21e796d78dccdf1352f23cd32812f4850b878ae4944c",
+                        "started_at": "2026-12-24T14:51:10.25Z",
+                        "time_taken_ms": 8300,
+                        "is_successful": false,
+                        "usefulness_percentage": 80,
+                        "goal": "Check that invoices still work.",
+                        "model": "claude-opus-5-6",
+                        "effort": "high",
+                        "only_reads": false,
+                        "input_tokens": 0,
+                        "output_tokens": 0,
+                        "cache_read_tokens": 0,
+                        "cache_write_tokens": 0
+                    }
+                ]
+            },
+            "400": {
+                "error": "session_id cannot be empty"
+            },
+            "403": {
+                "error": "only externalFacingServer can call this API"
+            },
+            "500": {
+                "error": "get facts of session: database is locked"
+            }
+        },
+        "description": "Returns the calls of one session, oldest first, without raw inputs or outputs. Facts of type `MODEL_RESPONSE` are answers of the AI model with the tokens they used. Use `model` to get only one model. `target` is the file, folder, command name, website or subagent the call was about. `limit` is 20 by default and at most 100. Raise `offset` by `limit` to get the next ones."
+    },
+    "get_findings_curl": {
+        "endpoint": "/findings/get-all",
+        "sample_curl": "curl -sS -X POST 'http://127.0.0.1:{{port}}{{endpoint}}' -H 'Origin: {{allowed_origin}}' -H 'Content-Type: application/json' -d '{\"session_id\": \"5b0c6a52-7f0e-4c1d-9a55-2f4f0f6f1c11\", \"project_id\": \"01MAPFQKTR2VSHNSJ399A50ZJ8\", \"rule\": \"repeated_reads\", \"model\": \"claude-haiku-5-5\", \"include_dismissed\": false, \"offset\": 0, \"limit\": 20}'",
+        "sample_responses": {
+            "200": {
+                "findings": [
+                    {
+                        "finding_id": "9f2c4a7be1d05c3386a1f0d27c5be94418d3a6720c9e5fb1a47d0386e2b91c5f",
+                        "rule": "repeated_reads",
+                        "session_id": "5b0c6a52-7f0e-4c1d-9a55-2f4f0f6f1c11",
+                        "project_id": "01MAPFQKTR2VSHNSJ399A50ZJ8",
+                        "subject": "Read /Users/me/work/billing/main.go",
+                        "message": "2 reads returned exactly what the agent had already read. Done by claude-haiku-5-5.",
+                        "suggestion": "Read it once and work from that, unless something has changed the file.",
+                        "wasted_ms": 900,
+                        "event_ids": [
+                            "01MAPKKGXNW51F1GSS08D6FD9X",
+                            "01MAPKM3T4Q8RZ0V6C2YB7HN5J",
+                            "01MAPKMV9D1WX5E3F8KA4PG6SR"
+                        ],
+                        "models": [
+                            "claude-haiku-5-5"
+                        ],
+                        "is_dismissed": false
+                    }
+                ]
+            },
+            "400": {
+                "error": "limit must be at most 100, got 500"
+            },
+            "403": {
+                "error": "only externalFacingServer can call this API"
+            },
+            "500": {
+                "error": "get findings: database is locked"
+            }
+        },
+        "description": "Returns what the rules found, the most wasted time first. Every filter is optional. `event_ids` are the calls that prove the finding. `models` are the AI models behind it. A finding without `session_id` is about several sessions of a project. `limit` is 20 by default and at most 100. Raise `offset` by `limit` to get the next ones."
+    },
+    "dismiss_finding_curl": {
+        "endpoint": "/findings/dismiss",
+        "sample_curl": "curl -sS -X POST 'http://127.0.0.1:{{port}}{{endpoint}}' -H 'Origin: {{allowed_origin}}' -H 'Content-Type: application/json' -d '{\"finding_id\": \"9f2c4a7be1d05c3386a1f0d27c5be94418d3a6720c9e5fb1a47d0386e2b91c5f\"}'",
+        "sample_responses": {
+            "200": {
+                "dismissed": true
+            },
+            "400": {
+                "error": "finding_id cannot be empty"
+            },
+            "403": {
+                "error": "only externalFacingServer can call this API"
+            },
+            "500": {
+                "error": "dismiss finding: database is locked"
+            }
+        },
+        "description": "Hides one finding, and it stays hidden when the session is analysed again. `dismissed` is `false` when the finding no longer exists. Safe to call again."
+    },
+    "get_models_curl": {
+        "endpoint": "/models/get-all",
+        "sample_curl": "curl -sS -X POST 'http://127.0.0.1:{{port}}{{endpoint}}' -H 'Origin: {{allowed_origin}}' -H 'Content-Type: application/json' -d '{\"project_id\": \"01MAPFQKTR2VSHNSJ399A50ZJ8\"}'",
+        "sample_responses": {
+            "200": {
+                "models": [
+                    {
+                        "model": "claude-opus-5-6",
+                        "tasks": 64,
+                        "calls": 410,
+                        "failed_calls": 12,
+                        "repeated_calls": 9,
+                        "input_tokens": 1900,
+                        "output_tokens": 268000,
+                        "cache_read_tokens": 29000000,
+                        "cache_write_tokens": 1250000,
+                        "groups": [
+                            {
+                                "project_id": "01MAPFQKTR2VSHNSJ399A50ZJ8",
+                                "kind": "FIXING",
+                                "effort": "high",
+                                "is_subagent": false,
+                                "stats": {
+                                    "model": "claude-opus-5-6",
+                                    "tasks": 64,
+                                    "calls": 410,
+                                    "failed_calls": 12,
+                                    "repeated_calls": 9,
+                                    "average_usefulness": 74.5,
+                                    "median_time_ms": 95000,
+                                    "median_input_tokens": 24,
+                                    "median_output_tokens": 3900,
+                                    "median_cache_read_tokens": 410000,
+                                    "median_cache_write_tokens": 18000
+                                }
+                            }
+                        ]
+                    }
+                ]
+            },
+            "400": {
+                "error": "decode request: unexpected end of JSON input"
+            },
+            "403": {
+                "error": "only externalFacingServer can call this API"
+            },
+            "500": {
+                "error": "get tasks: database is locked"
+            }
+        },
+        "description": "Returns every AI model with its numbers, the most used first. A task is everything one agent did for one prompt. `groups` splits the tasks by project, kind of task, effort and main agent or subagent. Tasks where the model or effort changed halfway are left out. `median_` numbers are per task, the others are totals. The kinds are BUILDING, FIXING, EXPLORING, RESEARCHING, RUNNING, OTHER and ANSWERING (no tool calls). Leave out `project_id` to get every project."
+    },
+    "compare_models_curl": {
+        "endpoint": "/models/compare",
+        "sample_curl": "curl -sS -X POST 'http://127.0.0.1:{{port}}{{endpoint}}' -H 'Origin: {{allowed_origin}}' -H 'Content-Type: application/json' -d '{\"project_id\": \"01MAPFQKTR2VSHNSJ399A50ZJ8\", \"first_model\": \"claude-haiku-5-5\", \"second_model\": \"claude-opus-5-6\"}'",
+        "sample_responses": {
+            "200": {
+                "comparisons": [
+                    {
+                        "kind": "FIXING",
+                        "effort": "high",
+                        "is_subagent": false,
+                        "result": "MIXED",
+                        "first": {
+                            "model": "claude-haiku-5-5",
+                            "tasks": 51,
+                            "calls": 335,
+                            "failed_calls": 47,
+                            "repeated_calls": 31,
+                            "average_usefulness": 69.0,
+                            "median_time_ms": 41000,
+                            "median_input_tokens": 30,
+                            "median_output_tokens": 2700,
+                            "median_cache_read_tokens": 280000,
+                            "median_cache_write_tokens": 15000
+                        },
+                        "second": {
+                            "model": "claude-opus-5-6",
+                            "tasks": 64,
+                            "calls": 410,
+                            "failed_calls": 12,
+                            "repeated_calls": 9,
+                            "average_usefulness": 74.5,
+                            "median_time_ms": 95000,
+                            "median_input_tokens": 24,
+                            "median_output_tokens": 3900,
+                            "median_cache_read_tokens": 410000,
+                            "median_cache_write_tokens": 18000
+                        },
+                        "measures": [
+                            {
+                                "name": "failed_calls",
+                                "result": "BETTER",
+                                "better_model": "claude-opus-5-6"
+                            },
+                            {
+                                "name": "repeated_calls",
+                                "result": "NO_CLEAR_DIFFERENCE"
+                            },
+                            {
+                                "name": "time",
+                                "result": "BETTER",
+                                "better_model": "claude-haiku-5-5"
+                            }
+                        ]
+                    }
+                ]
+            },
+            "400": {
+                "error": "second_model cannot be empty"
+            },
+            "403": {
+                "error": "only externalFacingServer can call this API"
+            },
+            "500": {
+                "error": "get tasks: database is locked"
+            }
+        },
+        "description": "Compares two AI models in one project, only between tasks of the same kind, effort and main agent or subagent. `result` is BETTER (see `better_model`), EQUAL, MIXED (each is better at something), NO_CLEAR_DIFFERENCE or NOT_ENOUGH_DATA (fewer than 20 tasks for one of them). Failed calls, repeated calls and time decide. Usefulness and tokens are only shown."
+    },
+    "search_calls_curl": {
+        "endpoint": "/calls/search",
+        "sample_curl": "curl -sS -X POST 'http://127.0.0.1:{{port}}{{endpoint}}' -H 'Origin: {{allowed_origin}}' -H 'Content-Type: application/json' -d '{\"filter\": {\"project_id\": \"01MAPFQKTR2VSHNSJ399A50ZJ8\", \"from\": \"2026-12-24T00:00:00Z\", \"to\": \"2026-12-25T00:00:00Z\", \"result\": \"FAILED\", \"search\": \"test\"}, \"order\": \"NEWEST\", \"offset\": 0, \"limit\": 50}'",
+        "sample_responses": {
+            "200": {
+                "calls": [
+                    {
+                        "event_id": "01MAPKKGXNW51F1GSS08D6FD9X",
+                        "session_id": "5b0c6a52-7f0e-4c1d-9a55-2f4f0f6f1c11",
+                        "tool": "Bash",
+                        "type": "CLI_CALL",
+                        "target": "go test",
+                        "is_successful": false,
+                        "time_taken_ms": 4100
+                    }
+                ],
+                "total": 3
+            },
+            "400": {
+                "error": "from must be before to"
+            },
+            "403": {
+                "error": "only externalFacingServer can call this API"
+            },
+            "500": {
+                "error": "database is locked"
+            }
+        },
+        "description": "Searches recorded calls. Every field of `filter` is optional: project_id, agent, session_id, tool, target, type, model, effort, result (SUCCEEDED, FAILED, UNKNOWN), search (words in the tool, target or goal), min_time_ms, max_time_ms, min_usefulness, max_usefulness, from and to. `order` is NEWEST, OLDEST or SLOWEST."
+    },
+    "get_facets_curl": {
+        "endpoint": "/calls/get-facets",
+        "sample_curl": "curl -sS -X POST 'http://127.0.0.1:{{port}}{{endpoint}}' -H 'Origin: {{allowed_origin}}' -H 'Content-Type: application/json' -d '{\"filter\": {\"project_id\": \"01MAPFQKTR2VSHNSJ399A50ZJ8\", \"from\": \"2026-12-24T00:00:00Z\", \"to\": \"2026-12-25T00:00:00Z\"}}'",
+        "sample_responses": {
+            "200": {
+                "facets": [
+                    {
+                        "field": "tool",
+                        "values": [
+                            {
+                                "value": "Bash",
+                                "calls": 20
+                            },
+                            {
+                                "value": "Read",
+                                "calls": 12
+                            }
+                        ]
+                    }
+                ]
+            },
+            "400": {
+                "error": "from must be before to"
+            },
+            "403": {
+                "error": "only externalFacingServer can call this API"
+            },
+            "500": {
+                "error": "database is locked"
+            }
+        },
+        "description": "Counts the calls for the most common values of each field. A field's own filter is left out of its counts. `fields` is optional and limits the answer to the fields you need."
+    },
+    "get_summary_curl": {
+        "endpoint": "/numbers/get-summary",
+        "sample_curl": "curl -sS -X POST 'http://127.0.0.1:{{port}}{{endpoint}}' -H 'Origin: {{allowed_origin}}' -H 'Content-Type: application/json' -d '{\"filter\": {\"project_id\": \"01MAPFQKTR2VSHNSJ399A50ZJ8\", \"from\": \"2026-12-24T00:00:00Z\", \"to\": \"2026-12-25T00:00:00Z\"}}'",
+        "sample_responses": {
+            "200": {
+                "current": {
+                    "sessions": 4,
+                    "numbers": {
+                        "calls": 42,
+                        "failed_calls": 3,
+                        "scored_calls": 40,
+                        "unhelpful_calls": 4,
+                        "total_usefulness": 2860,
+                        "total_ms": 184000,
+                        "wasted_ms": 12000,
+                        "input_tokens": 900,
+                        "output_tokens": 52000,
+                        "cache_read_tokens": 4100000,
+                        "cache_write_tokens": 180000
+                    }
+                },
+                "previous": {
+                    "sessions": 3,
+                    "numbers": {
+                        "calls": 42,
+                        "failed_calls": 3,
+                        "scored_calls": 40,
+                        "unhelpful_calls": 4,
+                        "total_usefulness": 2860,
+                        "total_ms": 184000,
+                        "wasted_ms": 12000,
+                        "input_tokens": 900,
+                        "output_tokens": 52000,
+                        "cache_read_tokens": 4100000,
+                        "cache_write_tokens": 180000
+                    }
+                }
+            },
+            "400": {
+                "error": "from must be before to"
+            },
+            "403": {
+                "error": "only externalFacingServer can call this API"
+            },
+            "500": {
+                "error": "database is locked"
+            }
+        },
+        "description": "Adds up all calls and tokens that match the filter. `previous` is the period of the same length just before, or null without from and to. `wasted_ms` is the time of calls that failed or scored 25 or less."
+    },
+    "get_series_curl": {
+        "endpoint": "/numbers/get-series",
+        "sample_curl": "curl -sS -X POST 'http://127.0.0.1:{{port}}{{endpoint}}' -H 'Origin: {{allowed_origin}}' -H 'Content-Type: application/json' -d '{\"filter\": {\"project_id\": \"01MAPFQKTR2VSHNSJ399A50ZJ8\", \"from\": \"2026-12-24T00:00:00Z\", \"to\": \"2026-12-25T00:00:00Z\"}, \"group_by\": \"tool\", \"buckets\": 48}'",
+        "sample_responses": {
+            "200": {
+                "starts_at": [
+                    "2026-12-24T00:00:00Z"
+                ],
+                "series": [
+                    {
+                        "name": "Bash",
+                        "is_other": false,
+                        "numbers": [
+                            {
+                                "calls": 42,
+                                "failed_calls": 3,
+                                "scored_calls": 40,
+                                "unhelpful_calls": 4,
+                                "total_usefulness": 2860,
+                                "total_ms": 184000,
+                                "wasted_ms": 12000,
+                                "input_tokens": 900,
+                                "output_tokens": 52000,
+                                "cache_read_tokens": 4100000,
+                                "cache_write_tokens": 180000
+                            }
+                        ]
+                    }
+                ]
+            },
+            "400": {
+                "error": "from must be before to"
+            },
+            "403": {
+                "error": "only externalFacingServer can call this API"
+            },
+            "500": {
+                "error": "database is locked"
+            }
+        },
+        "description": "Numbers over time, split into `buckets` equal parts. `group_by` is optional: tool, target, type, model, effort, agent, project_id or result. The 7 biggest groups are shown and the rest are added up."
+    },
+    "get_durations_curl": {
+        "endpoint": "/numbers/get-durations",
+        "sample_curl": "curl -sS -X POST 'http://127.0.0.1:{{port}}{{endpoint}}' -H 'Origin: {{allowed_origin}}' -H 'Content-Type: application/json' -d '{\"filter\": {\"project_id\": \"01MAPFQKTR2VSHNSJ399A50ZJ8\", \"from\": \"2026-12-24T00:00:00Z\", \"to\": \"2026-12-25T00:00:00Z\"}, \"buckets\": 48}'",
+        "sample_responses": {
+            "200": {
+                "starts_at": [
+                    "2026-12-24T00:00:00Z"
+                ],
+                "durations": [
+                    {
+                        "calls": 42,
+                        "p50_ms": 40,
+                        "p75_ms": 120,
+                        "p95_ms": 4100,
+                        "p99_ms": 30000,
+                        "max_ms": 61000
+                    }
+                ]
+            },
+            "400": {
+                "error": "from must be before to"
+            },
+            "403": {
+                "error": "only externalFacingServer can call this API"
+            },
+            "500": {
+                "error": "database is locked"
+            }
+        },
+        "description": "How long calls took over time: half, 75%, 95% and 99% of the calls were at most this slow, and the slowest one. A part without calls is null."
+    },
+    "get_heatmap_curl": {
+        "endpoint": "/numbers/get-heatmap",
+        "sample_curl": "curl -sS -X POST 'http://127.0.0.1:{{port}}{{endpoint}}' -H 'Origin: {{allowed_origin}}' -H 'Content-Type: application/json' -d '{\"filter\": {\"project_id\": \"01MAPFQKTR2VSHNSJ399A50ZJ8\", \"from\": \"2026-12-24T00:00:00Z\", \"to\": \"2026-12-25T00:00:00Z\"}, \"buckets\": 48}'",
+        "sample_responses": {
+            "200": {
+                "starts_at": [
+                    "2026-12-24T00:00:00Z"
+                ],
+                "limits_ms": [
+                    10,
+                    30,
+                    100
+                ],
+                "calls": [
+                    [
+                        4,
+                        2,
+                        0,
+                        1
+                    ]
+                ]
+            },
+            "400": {
+                "error": "from must be before to"
+            },
+            "403": {
+                "error": "only externalFacingServer can call this API"
+            },
+            "500": {
+                "error": "database is locked"
+            }
+        },
+        "description": "Counts calls by time and by how long they took. `calls` has one row per part of time with one count below each limit, and one above the last."
+    },
+    "get_tools_curl": {
+        "endpoint": "/tools/get-all",
+        "sample_curl": "curl -sS -X POST 'http://127.0.0.1:{{port}}{{endpoint}}' -H 'Origin: {{allowed_origin}}' -H 'Content-Type: application/json' -d '{\"filter\": {\"project_id\": \"01MAPFQKTR2VSHNSJ399A50ZJ8\", \"from\": \"2026-12-24T00:00:00Z\", \"to\": \"2026-12-25T00:00:00Z\"}, \"by_target\": false}'",
+        "sample_responses": {
+            "200": {
+                "tools": [
+                    {
+                        "tool": "Bash",
+                        "target": "",
+                        "numbers": {
+                            "calls": 42,
+                            "failed_calls": 3,
+                            "scored_calls": 40,
+                            "unhelpful_calls": 4,
+                            "total_usefulness": 2860,
+                            "total_ms": 184000,
+                            "wasted_ms": 12000,
+                            "input_tokens": 900,
+                            "output_tokens": 52000,
+                            "cache_read_tokens": 4100000,
+                            "cache_write_tokens": 180000
+                        },
+                        "duration": {
+                            "calls": 42,
+                            "p50_ms": 40,
+                            "p75_ms": 120,
+                            "p95_ms": 4100,
+                            "p99_ms": 30000,
+                            "max_ms": 61000
+                        }
+                    }
+                ]
+            },
+            "400": {
+                "error": "from must be before to"
+            },
+            "403": {
+                "error": "only externalFacingServer can call this API"
+            },
+            "500": {
+                "error": "database is locked"
+            }
+        },
+        "description": "Numbers and times for each tool, or for each tool and target with `by_target`. `without_duration` leaves the times out, which is faster."
+    },
+    "compute_funnel_curl": {
+        "endpoint": "/funnels/compute",
+        "sample_curl": "curl -sS -X POST 'http://127.0.0.1:{{port}}{{endpoint}}' -H 'Origin: {{allowed_origin}}' -H 'Content-Type: application/json' -d '{\"filter\": {\"project_id\": \"01MAPFQKTR2VSHNSJ399A50ZJ8\", \"from\": \"2026-12-24T00:00:00Z\", \"to\": \"2026-12-25T00:00:00Z\"}, \"scope\": \"TASK\", \"steps\": [{\"tool\": \"Edit\"}, {\"tool\": \"Bash\", \"target\": \"go test\"}, {\"tool\": \"Bash\", \"target\": \"go test\", \"result\": \"SUCCEEDED\"}]}'",
+        "sample_responses": {
+            "200": {
+                "considered": 60,
+                "is_limited": false,
+                "steps": [
+                    {
+                        "reached": 40,
+                        "stopped": 10,
+                        "median_ms_from_previous": null,
+                        "p90_ms_from_previous": null,
+                        "stopped_examples": [
+                            {
+                                "session_id": "5b0c6a52-7f0e-4c1d-9a55-2f4f0f6f1c11",
+                                "turn_id": "turn-1",
+                                "agent_id": "",
+                                "project_id": "01MAPFQKTR2VSHNSJ399A50ZJ8",
+                                "event_id": "01MAPKKGXNW51F1GSS08D6FD9X",
+                                "started_at": "2026-12-24T14:50:00Z"
+                            }
+                        ]
+                    }
+                ],
+                "finished_examples": [
+                    {
+                        "session_id": "5b0c6a52-7f0e-4c1d-9a55-2f4f0f6f1c11",
+                        "turn_id": "turn-1",
+                        "agent_id": "",
+                        "project_id": "01MAPFQKTR2VSHNSJ399A50ZJ8",
+                        "event_id": "01MAPKKGXNW51F1GSS08D6FD9X",
+                        "started_at": "2026-12-24T14:50:00Z"
+                    }
+                ],
+                "models": [
+                    {
+                        "model": "claude-opus-5-6",
+                        "reached": [
+                            40,
+                            30,
+                            22
+                        ]
+                    }
+                ]
+            },
+            "400": {
+                "error": "from must be before to"
+            },
+            "403": {
+                "error": "only externalFacingServer can call this API"
+            },
+            "500": {
+                "error": "database is locked"
+            }
+        },
+        "description": "Counts how many tasks (or sessions, with scope SESSION) reach each of 2 to 8 steps in this order. Other calls may happen in between."
+    },
+    "get_flow_curl": {
+        "endpoint": "/flows/get",
+        "sample_curl": "curl -sS -X POST 'http://127.0.0.1:{{port}}{{endpoint}}' -H 'Origin: {{allowed_origin}}' -H 'Content-Type: application/json' -d '{\"filter\": {\"project_id\": \"01MAPFQKTR2VSHNSJ399A50ZJ8\", \"from\": \"2026-12-24T00:00:00Z\", \"to\": \"2026-12-25T00:00:00Z\"}, \"start_call\": \"Edit\", \"depth\": 5}'",
+        "sample_responses": {
+            "200": {
+                "tasks": 60,
+                "is_limited": false,
+                "nodes": [
+                    {
+                        "step": 0,
+                        "name": "Edit",
+                        "tasks": 60
+                    }
+                ],
+                "links": [
+                    {
+                        "step": 1,
+                        "from": "Edit",
+                        "to": "Bash go test",
+                        "tasks": 31,
+                        "examples": [
+                            {
+                                "session_id": "5b0c6a52-7f0e-4c1d-9a55-2f4f0f6f1c11",
+                                "turn_id": "turn-1",
+                                "agent_id": "",
+                                "project_id": "01MAPFQKTR2VSHNSJ399A50ZJ8",
+                                "event_id": "01MAPKKGXNW51F1GSS08D6FD9X",
+                                "started_at": "2026-12-24T14:50:00Z"
+                            }
+                        ]
+                    }
+                ]
+            },
+            "400": {
+                "error": "from must be before to"
+            },
+            "403": {
+                "error": "only externalFacingServer can call this API"
+            },
+            "500": {
+                "error": "database is locked"
+            }
+        },
+        "description": "What tasks do step by step, from their first call or from `start_call`. The same call several times in a row counts once unless `keep_repeats` is true."
+    },
+    "search_sessions_curl": {
+        "endpoint": "/sessions/search",
+        "sample_curl": "curl -sS -X POST 'http://127.0.0.1:{{port}}{{endpoint}}' -H 'Origin: {{allowed_origin}}' -H 'Content-Type: application/json' -d '{\"filter\": {\"project_id\": \"01MAPFQKTR2VSHNSJ399A50ZJ8\", \"result\": \"FAILED\"}, \"order\": \"NEWEST\", \"offset\": 0, \"limit\": 20}'",
+        "sample_responses": {
+            "200": {
+                "sessions": [
+                    {
+                        "session_id": "5b0c6a52-7f0e-4c1d-9a55-2f4f0f6f1c11",
+                        "goal": "Find where invoices are created.",
+                        "project_ids": [
+                            "01MAPFQKTR2VSHNSJ399A50ZJ8"
+                        ],
+                        "models": [
+                            "claude-opus-5-6"
+                        ],
+                        "started_at": "2026-12-24T14:50:00Z",
+                        "ended_at": "2026-12-24T15:12:30Z",
+                        "tasks": 4,
+                        "numbers": {
+                            "calls": 42,
+                            "failed_calls": 3,
+                            "scored_calls": 40,
+                            "unhelpful_calls": 4,
+                            "total_usefulness": 2860,
+                            "total_ms": 184000,
+                            "wasted_ms": 12000,
+                            "input_tokens": 0,
+                            "output_tokens": 0,
+                            "cache_read_tokens": 0,
+                            "cache_write_tokens": 0
+                        }
+                    }
+                ],
+                "total": 1
+            },
+            "400": {
+                "error": "from must be before to"
+            },
+            "500": {
+                "error": "database is locked"
+            }
+        },
+        "description": "Finds the sessions with calls that match `filter`, which works like in the call search. `goal` is the first goal of the session. The numbers count only the matching calls. `order` is NEWEST, LONGEST or MOST_FAILED."
+    },
+    "search_findings_curl": {
+        "endpoint": "/findings/search",
+        "sample_curl": "curl -sS -X POST 'http://127.0.0.1:{{port}}{{endpoint}}' -H 'Origin: {{allowed_origin}}' -H 'Content-Type: application/json' -d '{\"filter\": {\"agent\": \"CLAUDE_CODE\", \"from\": \"2026-12-24T00:00:00Z\", \"to\": \"2026-12-25T00:00:00Z\"}, \"offset\": 0, \"limit\": 20}'",
+        "sample_responses": {
+            "200": {
+                "findings": [
+                    {
+                        "finding_id": "9f2c4a7be1d05c3386a1f0d27c5be94418d3a6720c9e5fb1a47d0386e2b91c5f",
+                        "rule": "repeated_reads",
+                        "session_id": "5b0c6a52-7f0e-4c1d-9a55-2f4f0f6f1c11",
+                        "project_id": "01MAPFQKTR2VSHNSJ399A50ZJ8",
+                        "subject": "Read /Users/me/work/billing/main.go",
+                        "message": "2 reads returned exactly what the agent had already read. Done by claude-haiku-5-5.",
+                        "suggestion": "Read it once and work from that, unless something has changed the file.",
+                        "wasted_ms": 900,
+                        "event_ids": [
+                            "01MAPKKGXNW51F1GSS08D6FD9X"
+                        ],
+                        "models": [
+                            "claude-haiku-5-5"
+                        ],
+                        "is_dismissed": false,
+                        "agents": [
+                            "CLAUDE_CODE"
+                        ]
+                    }
+                ]
+            },
+            "400": {
+                "error": "from must be before to"
+            },
+            "500": {
+                "error": "database is locked"
+            }
+        },
+        "description": "Finds the findings that are proved by at least one call matching `filter`, which works like in the call search. The most wasted time comes first and dismissed ones are left out. `agents` are the AI agents that did these calls."
+    }
+}

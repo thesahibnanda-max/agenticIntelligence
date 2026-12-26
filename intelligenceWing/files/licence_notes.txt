@@ -1,0 +1,5 @@
+SQLite is in the public domain: https://sqlite.org/copyright.html
+
+LightGBM contains parts of Eigen, which is licensed under the Mozilla Public License 2.0.
+Licence text: https://www.mozilla.org/en-US/MPL/2.0/
+Unchanged source code: https://github.com/microsoft/LightGBM/releases/download/v4.7.0/lightgbm-4.7.0.tar.gz

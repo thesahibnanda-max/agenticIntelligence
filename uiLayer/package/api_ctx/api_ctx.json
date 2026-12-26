@@ -1,0 +1,28 @@
+{
+    "port": 12837,
+    "external_facing_server_url": "http://127.0.0.1:12834",
+    "refresh_ms": 5000,
+    "endpoints": {
+        "projects": "/projects/get-all",
+        "latest_events": "/events/get-latest",
+        "event": "/events/get-by-id",
+        "sessions": "/analysis/sessions/get-all",
+        "search_sessions": "/analysis/sessions/search",
+        "session": "/analysis/sessions/get-by-id",
+        "session_calls": "/analysis/sessions/get-facts",
+        "search_findings": "/analysis/findings/search",
+        "dismiss_finding": "/analysis/findings/dismiss",
+        "models": "/analysis/models/get-all",
+        "compare_models": "/analysis/models/compare",
+        "search_calls": "/analysis/calls/search",
+        "facets": "/analysis/calls/get-facets",
+        "summary": "/analysis/numbers/get-summary",
+        "series": "/analysis/numbers/get-series",
+        "durations": "/analysis/numbers/get-durations",
+        "heatmap": "/analysis/numbers/get-heatmap",
+        "tools": "/analysis/tools/get-all",
+        "funnel": "/analysis/funnels/compute",
+        "flow": "/analysis/flows/get",
+        "predictions": "/intelligence/predictions/get-all"
+    }
+}
