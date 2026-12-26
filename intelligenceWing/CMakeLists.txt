@@ -10,10 +10,6 @@ set(INTELLIGENCE_CHECKER "" CACHE STRING "Memory checker for tests: address or t
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
 endif()
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
-
 if(INTELLIGENCE_CHECKER STREQUAL "address")
   add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -g)
   add_link_options(-fsanitize=address,undefined)
@@ -24,6 +20,10 @@ endif()
 
 include(cmake/libraries.cmake)
 include(cmake/files.cmake)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(Threads REQUIRED)
 file(GLOB_RECURSE PACKAGE_FILES CONFIGURE_DEPENDS package/*.cpp)
