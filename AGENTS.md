@@ -32,7 +32,9 @@ ln -sf ../../.github/hooks/pre-push .git/hooks/pre-push   # once after cloning
 
 - Tests run in the pre-push hook. GitHub Actions only builds.
 - Do not replace the link with `git config core.hooksPath`, because that turns off hooks people have set up for all their repositories.
-- A tag such as `v0.1.0` makes GitHub publish a release, which `install.sh` and `install.ps1` download.
+- Every push to `main` that builds on all five platforms is published as the next version (`v0.1.0`, `v0.1.1`, ...), and `install.sh` and `install.ps1` download the newest one. So push to `main` only what users may get.
+- Changes to documents, scripts and git hooks alone publish nothing.
+- For a bigger step, push the tag yourself, such as `v0.2.0`. The next automatic version is then `v0.2.1`.
 
 ## Rules for the product
 

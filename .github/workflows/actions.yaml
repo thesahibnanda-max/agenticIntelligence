@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+    paths-ignore: ["**.md", "docs/**", "*.sh", "*.ps1", "cmd/**", ".github/hooks/**"]
   pull_request:
   workflow_dispatch:
 
@@ -12,7 +13,7 @@ permissions:
 
 concurrency:
   group: agenticIntelligence-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
@@ -86,21 +87,37 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     needs: build
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           path: finished
           merge-multiple: true
       - name: Publish
-        working-directory: finished
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          version="$GITHUB_REF_NAME"
+          if [ "$GITHUB_REF_TYPE" = "branch" ]; then
+            if [ -n "$(git tag --points-at "$GITHUB_SHA" --list 'v[0-9]*')" ]; then
+              echo "This commit already has a version."
+              exit 0
+            fi
+            latest="$(git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed -n 1p || true)"
+            version="v0.1.0"
+            if [ -n "$latest" ]; then version="${latest%.*}.$((${latest##*.} + 1))"; fi
+          fi
+          cd finished
+          files=(agenticIntelligence-*)
+          test "${#files[@]}" -eq 5
           sha256sum agenticIntelligence-* > checksums.txt
           cat checksums.txt
-          gh release create "$GITHUB_REF_NAME" agenticIntelligence-* checksums.txt --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+          echo "Publishing $version"
+          gh release create "$version" agenticIntelligence-* checksums.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$version" --generate-notes --latest
