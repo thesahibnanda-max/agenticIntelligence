@@ -25,6 +25,7 @@ const (
 	maxContextLength            = 9_800
 	maxMissedIntroductionLength = 4_000
 	maxNamesLength              = 1_500
+	maxNamesNoteLength          = 1_000
 )
 
 var readOnlyAgentTypes = []string{"Explore", "Plan", "claude-code-guide"}
@@ -149,21 +150,14 @@ func (a *claudeCodeAgent) userPromptSubmit(ctx context.Context, client externalF
 	if err != nil {
 		return nil, err
 	}
-	text, err := a.missedIntroduction(ctx, client, input)
-	if err != nil {
-		a.workspace.Log(fmt.Sprintf("%s: %v", input.HookEventName, err))
-	}
 	if response.ProjectDirective == "" {
-		if text == "" {
-			return nil, nil
+		if introduction := a.missedIntroduction(ctx, client, input, maxContextLength); introduction != "" {
+			return a.addContext(input, introduction), nil
 		}
-		return a.addContext(input, text), nil
+		return nil, nil
 	}
 
-	if text != "" {
-		text += "\n\n"
-	}
-	text += response.ProjectDirective
+	text := response.ProjectDirective
 	var left []string
 	for _, list := range []struct {
 		name     string
@@ -181,7 +175,7 @@ func (a *claudeCodeAgent) userPromptSubmit(ctx context.Context, client externalF
 			if err != nil {
 				return nil, fmt.Errorf("encode project: %w", err)
 			}
-			if len(left) > 0 || a.length(text)+a.length(encoded) > maxContextLength-maxNamesLength-500 {
+			if len(left) > 0 || a.length(text)+a.length(encoded) > maxContextLength-maxNamesLength-maxNamesNoteLength {
 				left = append(left, project.Name)
 				continue
 			}
@@ -197,9 +191,24 @@ func (a *claudeCodeAgent) userPromptSubmit(ctx context.Context, client externalF
 			}
 			names += "\n- " + name
 		}
-		text += fmt.Sprintf("\n\n## %d more projects\n\nThey don't fit here. Before you create a project, send `user_prompt_submit_hook` from `curl_commands` to see all of them.\n%s", len(left), names)
+		curl, err := a.allProjectsCurl(a.sessionRequest(ctx, input))
+		if err != nil {
+			return nil, err
+		}
+		text += fmt.Sprintf("\n\n## %d more projects\n\nTheir details don't fit here. If one of these names could be the right one, or before you create a project, see all of them with:\n\n```bash\n%s\n```\n%s", len(left), curl, names)
+	}
+	if introduction := a.missedIntroduction(ctx, client, input, maxContextLength-a.length(text)-2); introduction != "" {
+		text = introduction + "\n\n" + text
 	}
 	return a.addContext(input, text), nil
+}
+
+func (a *claudeCodeAgent) allProjectsCurl(request externalFacingServerClient.SessionRequest) (string, error) {
+	body, err := utils.FromObjectToStringOrByteArray[externalFacingServerClient.SessionRequest, string](request)
+	if err != nil {
+		return "", fmt.Errorf("encode session: %w", err)
+	}
+	return "curl -sS -X POST '" + externalFacingServerClient.DefaultBaseURL + "/hooks/user-prompt-submit' -H 'Content-Type: application/json' -d '" + strings.ReplaceAll(body, "'", `\u0027`) + "'", nil
 }
 
 func (a *claudeCodeAgent) preToolUse(ctx context.Context, client externalFacingServerClient.ExternalFacingServerClient, input hookInput) (*hookOutput, error) {

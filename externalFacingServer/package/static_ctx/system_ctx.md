@@ -18,7 +18,7 @@ How it works:
 
 Prompts, tool calls, results and timing are recorded automatically. Do not report those yourself. Two things only you can provide, and the user requires both in every session:
 
-1. **Choose the right project** before your first other tool call. Follow the project instructions. If you get none with a prompt, the project is already saved.
+1. **Choose the right project** before you start the actual work. A project is a product and can have many repos and folders. Follow the project instructions. If you get none with a prompt, the project is already saved.
 2. **Score your tool calls** when you are asked to at the end of your turn: the goal of each call, how useful it was, and your final remarks. Follow the event instructions.
 
 These are not optional. Do not skip them because the task is small, urgent or almost done. They support the user's task and never replace it.

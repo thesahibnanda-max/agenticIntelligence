@@ -44,6 +44,7 @@ ln -sf ../../.github/hooks/pre-push .git/hooks/pre-push   # once after cloning
 - Never test on real agent settings. Set `HOME` to a temporary folder first (`USERPROFILE` on Windows).
 - Users never see service names or ports in the website, not even in errors.
 - The page calls only `uiLayer`, and `uiLayer` calls only `externalFacingServer`.
+- The agent chooses the project of a session, never the server. The server suggests, and stores the name, description, folders and remotes the agent saved. A project is a product and can have many repos and folders.
 - Predictions are trained only on the user's own computer. One is shown only after it beats simple counting on calls it hasn't seen.
 - Anything about one specific agent stays in the places listed in [ADDING_AN_AGENT.md](ADDING_AN_AGENT.md).
 

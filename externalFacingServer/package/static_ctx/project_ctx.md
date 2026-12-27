@@ -1,62 +1,52 @@
 # Choosing the project
 
-Link this session to exactly one project before your first other tool call. A duplicate project splits its history and cannot be undone, so there must be zero duplicates. Reuse a project whenever one matches. If none matches, or none is registered yet, create one: that is not a duplicate.
+Link this session to the one project it belongs to before you start the actual work. Choose with care: a wrong project mixes unrelated work, a duplicate splits one history, and calls that already have a project can never be moved.
 
-If you already saved a project for this session earlier in this conversation and it is still right, skip everything below.
+If you already saved a project in this session and it still fits, skip this. If the work has moved to another product, change the entry. That counts for new calls only.
 
-## 1. Look
+## What a project is
 
-You are given every registered project in two lists: `suggested_projects`, which look like a match for this session, and `other_projects`, the rest. Check the suggested ones first, but do not assume they are right. Find this session's git remotes and root directory.
+**A project is a product, not a repo or a folder.** Everything that is built, released or used together is one project, however many repos and folders it has: the backend, website, app, workers, infrastructure and docs of one product.
 
-## 2. Match
+- A branch, worktree, clone, subfolder, ticket or task is never a project of its own.
+- Being in the same company, GitHub organisation or parent folder does not make two repos one product.
 
-Stop at the first match:
+## 1. Find out what this session is about
 
-1. **Same git remote.** SSH and HTTPS URLs of one repo are the same.
-2. **Same directory,** or inside one that is listed.
-3. **Same product** by name and description. Ignore case, spaces, `-`, `_` and `.` in names. A shared generic name such as `backend` is not enough: if the remotes show unrelated products, it is not a match.
+It started in {{directory}}, with {{git_remote_url}}.
 
-If several match, choose the one whose description fits best. If it is still unclear, ask the user.
+Go by what the user wants, which can be about another folder than this one. If it isn't clear, look first, for example at the git remotes, the README or AGENTS.md. Calls you make before saving are added to the project you save.
 
-## 3. Use the match
+## 2. Compare it with every registered project
 
-Use its `name` exactly as given, letter for letter. Do not create another project for a new branch, task, subfolder, worktree, clone or spelling.
+`suggested_projects` share the remote or folder. `other_projects` are the rest, and the right one can be there too. Read both lists completely, then take the first that is true:
 
-Update the project only if something is missing or wrong:
+1. **Same git remote,** or inside a listed folder: that project. If several match, for example because one repo holds several products, take the one whose description fits the work.
+2. **Another part of a registered product:** that project. This needs evidence, such as docs or code that name the product, one part using the other, or the user saying so. A similar or common name such as `backend` is not evidence.
+3. **Certainly none of them:** a new project.
 
-- **Description:** if it is empty, outdated or incomplete, rewrite it to cover the whole project. Keep what is still true. Do not describe your current task.
-- **Directories and remotes:** add new ones that belong to the same product.
+Names that differ only in case, spaces, `-`, `_` or `.` are the same project.
 
-If you are about to create a project only because the description looks wrong, update the description instead.
+**Check yourself before saving:** would the user look for this work under that name? If two answers are possible, ask the user and name the options. If you can't ask, save nothing for now: the calls are kept, and you are asked again with the next prompt. Also save nothing if the session is not about any product.
 
-## 4. Create one if nothing matches
+## 3. Save it
 
-If no project is registered, or none of the rules above matches, create one without asking:
-
-- `name`: the repo name, or the root folder name if there is no repo.
-- `description`: one or two sentences on what the product is and does.
-- `directories_of_interest`: absolute root paths.
-- `git_remote_urls_of_interest`: remote URLs without usernames or tokens.
-
-If a registered project might be the same product and you cannot tell, ask the user. If you cannot ask, use that project instead of creating one.
-
-Leave a session unlinked only if it runs outside any repo or project folder, such as in the home folder, and is not about a product.
-
-Never change the spelling of an existing project's name.
-
-## 5. Save your choice
-
-Every tool call of this session is recorded under the project you save here. Until you save it, none of them can be analysed.
-
-In `{{mapping_path}}`, set the entry for this session, in a tool call that does nothing else:
+In `{{mapping_path}}`, set the entry for this session:
 
 ```json
-"{{session_id}}": {"project_name": "<exact project name>", "ts": "<current UTC time, like 2026-12-24T14:50:00Z>"}
+"{{session_id}}": {
+  "project_name": "<name>",
+  "description": "<what the whole product is and which parts it has>",
+  "directories_of_interest": ["<full path of each folder of the product>"],
+  "git_remote_urls_of_interest": ["<remote of each repo of the product>"],
+  "ts": "<current UTC time, like 2026-12-24T14:50:00Z>"
+}
 ```
 
-- Use your file tools: read the file, then edit it. They are already allowed for this file. A shell command would interrupt the user with a permission question.
-- Existing project: copy its `name` exactly as listed. Do not save its ID.
-- New project: save the name you chose. It is created for you if it does not exist yet.
-- The file is one JSON object shared by all sessions. Add or replace only this session's entry, leave the others unchanged, and keep the JSON valid.
-- If this session already has an entry, it could not be read. Replace it.
-- If you left the session unlinked, save nothing.
+- `project_name`: copy the name of a registered project letter for letter, never its ID. Name a new project after the product, or after the repo if the product is one repo. Never use a common name such as `backend` alone.
+- `description`: one to three sentences, at most 400 characters, about the whole product and never about your task. Leave it out if the registered one is still right. If it is empty or incomplete, write a better one and keep what is still true.
+- Folders and remotes: every one you are sure of that is not listed yet, not only this session's. They are added and never removed. Leave out folders that also hold other products.
+
+Later sessions find the project by these details, so fill in what is missing.
+
+Read the file and edit it with your file tools, which are already allowed for it. A shell command would interrupt the user. The file is one JSON object shared by all sessions: change only this session's entry and keep the JSON valid. If this session already has an entry, it could not be read, so replace it.

@@ -72,6 +72,7 @@ type service struct {
 	l2Cache                   cache.Cache[[]string]
 	l1Cache                   cache.Cache[[]string]
 	keyToStoreSessionProjects string
+	keyToStoreProjectDetails  string
 }
 
 func NewService(repository repository.Repository, staticCtx staticCtx.Context, apiCtx apiCtx.Context, analysisWingClient analysisWingClient.AnalysisWingClient, intelligenceWingClient intelligenceWingClient.IntelligenceWingClient) (Service, error) {
@@ -89,6 +90,7 @@ func NewService(repository repository.Repository, staticCtx staticCtx.Context, a
 		l2Cache:                   l2Cache,
 		l1Cache:                   cache.NewInmemoryCache[[]string](),
 		keyToStoreSessionProjects: "session_projects",
+		keyToStoreProjectDetails:  "project_details",
 	}, nil
 }
 
@@ -176,8 +178,12 @@ func (s *service) UserPromptSubmitHook(ctx context.Context, request dto.UserProm
 	}
 
 	projectDirective := ""
-	if _, isSaved, err := s.staticCtx.SessionProjectNameMapping(request.SessionID); err != nil || !isSaved {
-		projectDirective = s.staticCtx.ProjectCtx(request.SessionID)
+	if _, isSaved, err := s.staticCtx.SessionProject(request.SessionID); err != nil || !isSaved {
+		projectDirective = s.staticCtx.ProjectCtx(staticCtx.ProjectCtxParams{
+			SessionID:    request.SessionID,
+			Directory:    request.Directory,
+			GitRemoteURL: request.GitRemoteURL,
+		})
 	}
 	return dto.UserPromptSubmitHookResponse{
 		ProjectDirective:  projectDirective,

@@ -31,11 +31,24 @@ type EventScoresParams struct {
 	AgentID   string
 }
 
+type ProjectCtxParams struct {
+	SessionID    string `json:"session_id"`
+	Directory    string `json:"directory"`
+	GitRemoteURL string `json:"git_remote_url"`
+}
+
+type SessionProject struct {
+	Name                    string   `json:"project_name"`
+	Description             string   `json:"description"`
+	DirectoriesOfInterest   []string `json:"directories_of_interest"`
+	GitRemoteURLsOfInterest []string `json:"git_remote_urls_of_interest"`
+}
+
 type Context interface {
 	SystemCtx() string
-	ProjectCtx(sessionID string) string
+	ProjectCtx(params ProjectCtxParams) string
 	EventCtx(params EventScoresParams) string
-	SessionProjectNameMapping(sessionID string) (projectName string, ok bool, err error)
+	SessionProject(sessionID string) (project SessionProject, ok bool, err error)
 	EventScores(params EventScoresParams) (scores map[string]interface{}, ok bool, err error)
 	DeleteEventScores(params EventScoresParams) error
 	IsInternalCall(input map[string]interface{}) bool
@@ -91,8 +104,20 @@ func (c *context) SystemCtx() string {
 	return c.systemCtx
 }
 
-func (c *context) ProjectCtx(sessionID string) string {
-	return strings.NewReplacer("{{mapping_path}}", c.mappingPath, "{{session_id}}", sessionID).Replace(c.projectCtx)
+func (c *context) ProjectCtx(params ProjectCtxParams) string {
+	directory, gitRemoteURL := "an unknown folder", "no git remote"
+	if params.Directory != "" {
+		directory = "`" + params.Directory + "`"
+	}
+	if params.GitRemoteURL != "" {
+		gitRemoteURL = "the git remote `" + params.GitRemoteURL + "`"
+	}
+	return strings.NewReplacer(
+		"{{mapping_path}}", c.mappingPath,
+		"{{session_id}}", params.SessionID,
+		"{{directory}}", directory,
+		"{{git_remote_url}}", gitRemoteURL,
+	).Replace(c.projectCtx)
 }
 
 func (c *context) EventCtx(params EventScoresParams) string {
@@ -103,42 +128,47 @@ func (c *context) EventCtx(params EventScoresParams) string {
 	return strings.NewReplacer("{{scores_path}}", c.scoresPath(params), "{{end}}", strings.TrimSpace(endCtx)).Replace(c.eventCtx)
 }
 
-func (c *context) SessionProjectNameMapping(sessionID string) (projectName string, ok bool, err error) {
+func (c *context) SessionProject(sessionID string) (project SessionProject, ok bool, err error) {
 	if strings.TrimSpace(sessionID) == "" {
-		return "", false, fmt.Errorf("session id cannot be empty")
+		return SessionProject{}, false, fmt.Errorf("session id cannot be empty")
 	}
 	content, err := os.ReadFile(c.mappingPath)
 	if os.IsNotExist(err) {
-		return "", false, nil
+		return SessionProject{}, false, nil
 	}
 	if err != nil {
-		return "", false, fmt.Errorf("read session project name mapping: %w", err)
+		return SessionProject{}, false, fmt.Errorf("read session project name mapping: %w", err)
 	}
 	mapping, err := utils.FromStringOrByteArrayToObject[map[string]interface{}](content)
 	if err != nil {
-		return "", false, fmt.Errorf("decode session project name mapping: %w", err)
+		return SessionProject{}, false, fmt.Errorf("decode session project name mapping: %w", err)
 	}
 
 	saved, exists := mapping[sessionID]
 	if !exists {
-		return "", false, nil
+		return SessionProject{}, false, nil
 	}
 	entry, isObject := saved.(map[string]interface{})
 	if !isObject {
-		return "", false, fmt.Errorf("mapping of session %q must be an object with a project_name", sessionID)
+		return SessionProject{}, false, fmt.Errorf("mapping of session %q must be an object with a project_name", sessionID)
 	}
 	savedName, isText := entry["project_name"].(string)
 	if !isText {
-		return "", false, fmt.Errorf("mapping of session %q has no project_name", sessionID)
+		return SessionProject{}, false, fmt.Errorf("mapping of session %q has no project_name", sessionID)
 	}
-	projectName = normalization.Text(savedName)
+	projectName := normalization.Text(savedName)
 	if normalization.ProjectName(projectName) == "" {
-		return "", false, fmt.Errorf("mapping of session %q has an invalid project_name %q", sessionID, savedName)
+		return SessionProject{}, false, fmt.Errorf("mapping of session %q has an invalid project_name %q", sessionID, savedName)
 	}
 	if _, err := utils.ParseULID(projectName); err == nil {
-		return "", false, fmt.Errorf("mapping of session %q has a project id %q instead of a project_name", sessionID, projectName)
+		return SessionProject{}, false, fmt.Errorf("mapping of session %q has a project id %q instead of a project_name", sessionID, projectName)
 	}
-	return projectName, true, nil
+	return SessionProject{
+		Name:                    projectName,
+		Description:             strings.Join(c.texts(entry["description"]), " "),
+		DirectoriesOfInterest:   c.projectDirectories(entry["directories_of_interest"]),
+		GitRemoteURLsOfInterest: c.texts(entry["git_remote_urls_of_interest"]),
+	}, true, nil
 }
 
 func (c *context) EventScores(params EventScoresParams) (scores map[string]interface{}, ok bool, err error) {

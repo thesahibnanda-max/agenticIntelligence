@@ -208,8 +208,15 @@ func TestUserPromptSubmit(t *testing.T) {
 	if length := agent.length(text); length > maxContextLength || length < 6000 {
 		t.Errorf("got %d characters", length)
 	}
-	if !strings.Contains(text, `"name":"first"`) || !strings.Contains(text, "user_prompt_submit_hook") || !strings.Contains(text, "more projects") {
+	if !strings.Contains(text, `"name":"first"`) || !strings.Contains(text, "more projects") {
 		t.Errorf("got %s", text[len(text)-600:])
+	}
+	text = contextOf(handle(t, agent, strings.Replace(input, "/work", "/it's; rm -rf ~ here", 1)))
+	_, rest, _ := strings.Cut(text, "```bash\n")
+	command, _, _ := strings.Cut(rest, "\n```")
+	own, _ := json.Marshal(map[string]any{"hook_event_name": "PreToolUse", "session_id": "s", "cwd": "/work", "tool_name": "Bash", "tool_use_id": "1", "tool_input": map[string]string{"command": command}})
+	if specific, _ := handle(t, agent, string(own))["hookSpecificOutput"].(map[string]any); specific["permissionDecision"] != "allow" || !strings.Contains(command, `/it\u0027s; rm -rf ~ here`) {
+		t.Errorf("the command must be one of ours, got %q", command)
 	}
 }
 

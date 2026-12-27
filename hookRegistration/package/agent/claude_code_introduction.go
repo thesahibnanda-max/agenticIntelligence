@@ -34,7 +34,21 @@ func (a *claudeCodeAgent) introduction(ctx context.Context, client externalFacin
 	return text, nil
 }
 
-func (a *claudeCodeAgent) missedIntroduction(ctx context.Context, client externalFacingServerClient.ExternalFacingServerClient, input hookInput) (string, error) {
+func (a *claudeCodeAgent) missedIntroduction(ctx context.Context, client externalFacingServerClient.ExternalFacingServerClient, input hookInput, room int) string {
+	text, err := a.findMissedIntroduction(ctx, client, input)
+	if err == nil && text != "" && a.length(text) <= room {
+		var isSaved bool
+		if isSaved, err = a.saveIntroduced(ctx, input, true); isSaved {
+			return text
+		}
+	}
+	if err != nil {
+		a.workspace.Log(fmt.Sprintf("%s: %v", input.HookEventName, err))
+	}
+	return ""
+}
+
+func (a *claudeCodeAgent) findMissedIntroduction(ctx context.Context, client externalFacingServerClient.ExternalFacingServerClient, input hookInput) (string, error) {
 	if err := a.startUsage(ctx, input); err != nil {
 		return "", err
 	}
@@ -42,14 +56,7 @@ func (a *claudeCodeAgent) missedIntroduction(ctx context.Context, client externa
 	if err != nil || !exists || session.IsIntroduced {
 		return "", err
 	}
-	text, err := a.introduction(ctx, client, input, maxMissedIntroductionLength)
-	if err != nil || text == "" {
-		return "", err
-	}
-	if isSaved, err := a.saveIntroduced(ctx, input, true); err != nil || !isSaved {
-		return "", err
-	}
-	return text, nil
+	return a.introduction(ctx, client, input, maxMissedIntroductionLength)
 }
 
 func (a *claudeCodeAgent) saveIntroduced(ctx context.Context, input hookInput, isIntroduced bool) (isSaved bool, err error) {

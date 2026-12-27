@@ -18,6 +18,8 @@ type introductionTest struct {
 	agent      *claudeCodeAgent
 	directive  string
 	samples    string
+	projects   string
+	padding    int
 	isStartBad bool
 	starts     int
 	running    string
@@ -39,9 +41,9 @@ func newIntroductionTest(t *testing.T) *introductionTest {
 				_, _ = writer.Write([]byte(`{"error":"no"}`))
 				return
 			}
-			_, _ = writer.Write([]byte(`{"system_directive":"# Duties","curl_commands":{"x":{"sample_curl":"curl 'x'","sample_responses":{"200":"` + i.samples + `"},"description":"d"}}}`))
+			_, _ = writer.Write([]byte(`{"system_directive":"# Duties` + strings.Repeat("!", i.padding) + `","curl_commands":{"x":{"sample_curl":"curl 'x'","sample_responses":{"200":"` + i.samples + `"},"description":"d"}}}`))
 		case "/hooks/user-prompt-submit":
-			_, _ = writer.Write([]byte(`{"project_directive":"` + i.directive + `","suggested_projects":[],"other_projects":[]}`))
+			_, _ = writer.Write([]byte(`{"project_directive":"` + i.directive + `","suggested_projects":[],"other_projects":[` + i.projects + `]}`))
 		default:
 			_, _ = writer.Write([]byte(`{}`))
 		}
@@ -121,6 +123,24 @@ func TestMissedStartComesWithTheProjectQuestion(t *testing.T) {
 	if !strings.HasPrefix(text, "# Choose") {
 		t.Errorf("got %q", text)
 	}
+}
+
+func TestAMissedStartNeverPushesProjectsOut(t *testing.T) {
+	i := newIntroductionTest(t)
+	i.directive, i.padding = "# Choose", 3500
+	projects := []string{}
+	for range 40 {
+		projects = append(projects, `{"name":"shop","description":"`+strings.Repeat("d", 300)+`"}`)
+	}
+	i.projects = strings.Join(projects, ",")
+	text := i.hook("UserPromptSubmit")
+	i.wantDuties("a long list", text, false)
+	if !strings.HasPrefix(text, "# Choose") || strings.Count(text, `"name":"shop"`) < 15 {
+		t.Errorf("got %d projects in full", strings.Count(text, `"name":"shop"`))
+	}
+	i.directive = ""
+	i.wantDuties("once the project is saved", i.hook("UserPromptSubmit"), true)
+	i.wantDuties("later", i.hook("UserPromptSubmit"), false)
 }
 
 func TestProblemsWithAMissedStartNeverHideTheProjectQuestion(t *testing.T) {

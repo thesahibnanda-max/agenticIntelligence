@@ -3,8 +3,10 @@ package service
 import (
 	"context"
 	"fmt"
+	"log"
 	"maps"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/thesahibnanda-max/agenticIntelligence/externalFacingServer/package/cache"
@@ -61,40 +63,73 @@ func (s *service) matchProject(ctx context.Context, sessionID string, parentSess
 }
 
 func (s *service) linkSessionToProject(ctx context.Context, sessionID string) (*string, error) {
-	projectName, isSaved, err := s.staticCtx.SessionProjectNameMapping(sessionID)
+	saved, isSaved, err := s.staticCtx.SessionProject(sessionID)
 	if err != nil || !isSaved {
 		return nil, nil
 	}
-	projectID, err := s.matchActualProject(ctx, projectName)
+	project, err := s.matchActualProject(ctx, saved.Name)
 	if err != nil {
 		return nil, err
 	}
-	if err := s.repository.AssignProjectToSession(ctx, repository.AssignProjectToSessionParams{SessionID: sessionID, ProjectID: projectID}); err != nil {
+	if err := s.repository.AssignProjectToSession(ctx, repository.AssignProjectToSessionParams{SessionID: sessionID, ProjectID: project.ID}); err != nil {
 		return nil, err
 	}
-	return &projectID, nil
+	if err := s.saveProjectDetails(ctx, sessionID, project, saved); err != nil {
+		log.Printf("save details of project %q: %v", project.ID, err)
+	}
+	return &project.ID, nil
 }
 
-func (s *service) matchActualProject(ctx context.Context, projectName string) (string, error) {
+func (s *service) saveProjectDetails(ctx context.Context, sessionID string, project repository.Project, saved staticCtx.SessionProject) error {
+	details, err := utils.FromObjectToStringOrByteArray[staticCtx.SessionProject, string](saved)
+	if err != nil {
+		return fmt.Errorf("encode project details: %w", err)
+	}
+	key := s.keyToStoreProjectDetails + ":" + sessionID
+	for _, cache := range []cache.Cache[[]string]{s.l1Cache, s.l2Cache} {
+		if applied, found, err := cache.Get(ctx, key); err == nil && found && slices.Equal(applied, []string{details}) {
+			return nil
+		}
+	}
+
+	description := normalization.ProjectDescription(saved.Description)
+	if description != "" && description != project.Description {
+		if err := s.repository.UpdateProjectDescription(ctx, repository.UpdateProjectDescriptionParams{ID: project.ID, Description: description}); err != nil {
+			return err
+		}
+	}
+	gitRemoteURLs := slices.DeleteFunc(normalization.GitRemoteURLs(saved.GitRemoteURLsOfInterest), func(remote string) bool {
+		_, repositoryPath, _ := strings.Cut(remote, "/")
+		return repositoryPath == ""
+	})
+	if _, err := s.repository.AddProjectInterests(ctx, repository.AddProjectInterestsParams{
+		ID:            project.ID,
+		Directories:   normalization.Directories(saved.DirectoriesOfInterest),
+		GitRemoteURLs: gitRemoteURLs,
+	}); err != nil {
+		return err
+	}
+
+	_ = s.l1Cache.Set(ctx, cache.SetParams[[]string]{Key: key, Value: []string{details}, TTL: 10 * time.Minute})
+	return s.l2Cache.Set(ctx, cache.SetParams[[]string]{Key: key, Value: []string{details}, TTL: 30 * 24 * time.Hour})
+}
+
+func (s *service) matchActualProject(ctx context.Context, projectName string) (repository.Project, error) {
 	projects, err := s.repository.GetProjects(ctx)
 	if err != nil {
-		return "", err
+		return repository.Project{}, err
 	}
 	normalizedName := normalization.ProjectName(projectName)
 	for _, project := range projects {
 		if project.NormalizedName == normalizedName {
-			return project.ID, nil
+			return project, nil
 		}
 	}
 
-	project, err := s.repository.RegisterProject(ctx, repository.RegisterProjectParams{
+	return s.repository.RegisterProject(ctx, repository.RegisterProjectParams{
 		Name:           projectName,
 		NormalizedName: normalizedName,
 	})
-	if err != nil {
-		return "", err
-	}
-	return project.ID, nil
 }
 
 func (s *service) collectEventScores(ctx context.Context, sessionID string, agentID string, stopHookActive bool) (dto.StopHookResponse, error) {

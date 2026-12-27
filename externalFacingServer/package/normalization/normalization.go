@@ -8,12 +8,19 @@ import (
 	"github.com/thesahibnanda-max/agenticIntelligence/externalFacingServer/package/utils"
 )
 
+const maxProjectDescriptionLength = 600
+
 func Text(value string) string {
 	return strings.TrimSpace(value)
 }
 
 func ProjectName(name string) string {
 	return strings.NewReplacer(" ", "", "-", "", "_", "", ".", "").Replace(strings.ToLower(Text(name)))
+}
+
+func ProjectDescription(description string) string {
+	characters := []rune(strings.Join(strings.Fields(description), " "))
+	return string(characters[:min(len(characters), maxProjectDescriptionLength)])
 }
 
 func Directory(directory string) string {
