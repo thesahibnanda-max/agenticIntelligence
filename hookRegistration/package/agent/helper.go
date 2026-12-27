@@ -22,8 +22,9 @@ import (
 )
 
 const (
-	maxContextLength = 9_800
-	maxNamesLength   = 1_500
+	maxContextLength            = 9_800
+	maxMissedIntroductionLength = 4_000
+	maxNamesLength              = 1_500
 )
 
 var readOnlyAgentTypes = []string{"Explore", "Plan", "claude-code-guide"}
@@ -132,26 +133,13 @@ func (a *claudeCodeAgent) sessionRequest(ctx context.Context, input hookInput) e
 }
 
 func (a *claudeCodeAgent) sessionStart(ctx context.Context, client externalFacingServerClient.ExternalFacingServerClient, input hookInput) (*hookOutput, error) {
-	response, err := client.SessionStart(ctx, a.sessionRequest(ctx, input))
-	if err != nil || response.SystemDirective == "" {
-		return nil, err
+	_, forgetErr := a.saveIntroduced(ctx, input, false)
+	text, err := a.introduction(ctx, client, input, maxContextLength)
+	if err != nil || text == "" {
+		return nil, errors.Join(err, forgetErr)
 	}
-	text := ""
-	for _, withSamples := range []bool{true, false} {
-		if !withSamples {
-			for name, curl := range response.CurlCommands {
-				curl.SampleResponses = nil
-				response.CurlCommands[name] = curl
-			}
-		}
-		commands, err := utils.FromObjectToStringOrByteArray[map[string]externalFacingServerClient.CurlCommand, string](response.CurlCommands)
-		if err != nil {
-			return nil, fmt.Errorf("encode curl commands: %w", err)
-		}
-		text = response.SystemDirective + "\n\n## `curl_commands`\n\n```json\n" + commands + "\n```"
-		if a.length(text) <= maxContextLength {
-			break
-		}
+	if _, err := a.saveIntroduced(ctx, input, true); err != nil {
+		a.workspace.Log(fmt.Sprintf("%s: %v", input.HookEventName, err))
 	}
 	return a.addContext(input, text), nil
 }
@@ -161,11 +149,21 @@ func (a *claudeCodeAgent) userPromptSubmit(ctx context.Context, client externalF
 	if err != nil {
 		return nil, err
 	}
+	text, err := a.missedIntroduction(ctx, client, input)
+	if err != nil {
+		a.workspace.Log(fmt.Sprintf("%s: %v", input.HookEventName, err))
+	}
 	if response.ProjectDirective == "" {
-		return nil, nil
+		if text == "" {
+			return nil, nil
+		}
+		return a.addContext(input, text), nil
 	}
 
-	text := response.ProjectDirective
+	if text != "" {
+		text += "\n\n"
+	}
+	text += response.ProjectDirective
 	var left []string
 	for _, list := range []struct {
 		name     string

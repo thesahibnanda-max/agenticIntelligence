@@ -16,6 +16,7 @@ type Session struct {
 	Reads            uint           `json:"reads"`
 	KnownAnswers     uint           `json:"known_answers"`
 	HasFormatWarning bool           `json:"has_format_warning"`
+	IsIntroduced     bool           `json:"is_introduced"`
 }
 
 type Log struct {
